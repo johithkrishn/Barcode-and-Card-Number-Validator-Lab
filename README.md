@@ -1,5 +1,7 @@
 # CHECKPOINT — Barcode & Card Number Validator Lab
 
+**Live site:** https://johithkrishn.github.io/Barcode-and-Card-Number-Validator-Lab/
+
 Compute check digits, then attack valid numbers with simulated typing mistakes to see which get caught and which slip through.
 
 - **Algorithms:** Luhn (cards/IMEI), EAN-13, UPC-A, ISBN-10 (mod 11), ISBN-13, Verhoeff, Damm
