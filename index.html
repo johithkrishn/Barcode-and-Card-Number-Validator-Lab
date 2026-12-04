@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CHECKPOINT — Barcode &amp; Card Number Validator Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+:root {
+  --bg: #ece8e1;
+  --paper: #f8f6f2;
+  --ink: #0f1923;
+  --ink-2: #2b3a47;
+  --muted: #6d7883;
+  --line: rgba(15, 25, 35, 0.14);
+  --red: #ff4655;
+  --red-dark: #d93a48;
+  --red-soft: rgba(255, 70, 85, 0.1);
+  --teal: #0f9b8e;
+  --teal-soft: rgba(15, 155, 142, 0.12);
+  --amber: #d9902a;
+  --amber-soft: rgba(217, 144, 42, 0.14);
+  --display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
+  --ui: 'Chakra Petch', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --cut: 16px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--ui);
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ---------- background ---------- */
+.bg-grid {
+  position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  opacity: 0.35;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 75%);
+}
+.bg-word {
+  position: fixed; right: -2vw; bottom: -4vw; z-index: -1; pointer-events: none;
+  font-family: var(--display); font-size: 22vw; line-height: 0.8;
+  color: transparent; -webkit-text-stroke: 2px rgba(15, 25, 35, 0.06);
+  letter-spacing: -0.01em;
+}
+
+.cut {
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+}
+.cut-sm {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+
+/* ---------- top bar ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  padding: 12px clamp(16px, 4vw, 48px);
+  background: rgba(236, 232, 225, 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark {
+  width: 34px; height: 34px; background: var(--red);
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 55% 100%, 0 100%, 0 70%, 40% 70%, 70% 40%, 70% 30%, 0 30%);
+}
+.brand-name { font-family: var(--display); font-size: 22px; letter-spacing: 0.06em; line-height: 1; }
+.brand-sub { font-size: 11px; letter-spacing: 0.32em; color: var(--muted); font-weight: 600; }
+
+.nav-algo { display: flex; align-items: center; gap: 10px; }
+.nav-algo-label { font-size: 11px; letter-spacing: 0.24em; font-weight: 700; color: var(--muted); }
+.nav-algo select {
+  width: auto; min-width: 170px; font: 700 14px var(--ui); letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 9px 36px 9px 14px; background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23ff4655' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;
+  color: #fff; border: 0; appearance: none; -webkit-appearance: none;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+.nav-algo select:focus { box-shadow: none; outline: 2px solid var(--red); }
+.nav-algo select option { background: #fff; color: var(--ink); }
+
+/* ---------- hero ---------- */
+.hero { padding: 48px clamp(16px, 4vw, 48px) 12px; max-width: 1280px; margin: 0 auto; }
+.hero-kicker {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.28em; color: var(--red);
+}
+.tick { width: 26px; height: 3px; background: var(--red); display: inline-block; }
+.hero h1 {
+  font-family: var(--display); font-weight: 400;
+  font-size: clamp(44px, 7.5vw, 104px); line-height: 0.92; margin: 14px 0 16px; letter-spacing: 0.01em;
+}
+.hero h1 em { font-style: normal; color: var(--red); }
+.hero-copy { max-width: 640px; color: var(--ink-2); font-size: 17px; margin: 0; }
+
+/* ---------- section heads ---------- */
+.picker, main { max-width: 1280px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 48px); }
+.section-head { display: flex; align-items: center; gap: 18px; margin: 36px 0 16px; }
+.section-head h2 { font-family: var(--display); font-weight: 400; font-size: 26px; letter-spacing: 0.06em; margin: 0; white-space: nowrap; }
+.section-line { flex: 1; height: 1px; background: var(--line); }
+.section-meta { font-size: 12px; letter-spacing: 0.2em; color: var(--muted); font-weight: 600; white-space: nowrap; }
+
+/* ---------- algorithm picker ---------- */
+.agent-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.agent {
+  position: relative; text-align: left; cursor: pointer; border: 0;
+  background: var(--paper); color: var(--ink); padding: 14px 14px 16px;
+  font-family: var(--ui);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  transition: transform 0.18s, background 0.18s, color 0.18s;
+  box-shadow: inset 0 -3px 0 var(--line);
+}
+.agent:hover { transform: translateY(-3px); }
+.agent .code {
+  font-family: var(--display); font-size: 40px; line-height: 1; color: var(--red);
+  display: block; margin-bottom: 8px; letter-spacing: 0.02em;
+}
+.agent .nm { font-weight: 700; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; display: block; }
+.agent .use { font-size: 11.5px; color: var(--muted); display: block; margin-top: 2px; line-height: 1.3; }
+.agent .cls {
+  position: absolute; top: 12px; right: 18px; font-size: 9.5px; letter-spacing: 0.16em; font-weight: 700; color: var(--muted);
+}
+.agent.active { background: var(--ink); color: #fff; box-shadow: inset 0 -4px 0 var(--red); }
+.agent.active .use, .agent.active .cls { color: #aab4be; }
+
+.agent-blurb {
+  margin-top: 12px; padding: 12px 16px; background: var(--ink); color: #e9edf0;
+  border-left: 4px solid var(--red); font-size: 14px;
+}
+.agent-blurb b { color: var(--red); letter-spacing: 0.08em; margin-right: 8px; }
+
+/* ---------- panels & cards ---------- */
+main { padding-top: 24px; padding-bottom: 40px; }
+.panel { display: block; margin-bottom: 8px; }
+.section-head h2 .num { color: var(--red); margin-right: 12px; }
+main > .section-head { margin-top: 48px; }
+main > .section-head:first-child { margin-top: 12px; }
+
+.grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
+.grid-2.lower { grid-template-columns: 1.2fr 1fr; margin-top: 18px; }
+.card { background: var(--paper); padding: 24px 26px 26px; position: relative; }
+.card::before { content: ''; position: absolute; left: 0; top: 0; width: 4px; height: 44px; background: var(--red); }
+.card-tag { font-size: 11px; letter-spacing: 0.26em; font-weight: 700; color: var(--red); margin-bottom: 4px; }
+.card h3 { font-family: var(--display); font-weight: 400; font-size: 26px; letter-spacing: 0.03em; margin: 0 0 14px; }
+.card h3 em { color: var(--red); font-style: normal; }
+.muted { color: var(--muted); margin: 0 0 12px; }
+
+.field { display: block; margin-bottom: 10px; }
+.field > span { display: block; font-size: 11.5px; letter-spacing: 0.16em; font-weight: 700; text-transform: uppercase; color: var(--ink-2); margin-bottom: 6px; }
+.input-row { display: flex; gap: 8px; }
+input, select {
+  width: 100%; font: 700 22px var(--mono); letter-spacing: 0.12em; color: var(--ink);
+  background: #fff; border: 2px solid var(--line); padding: 12px 14px; outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+select { font: 600 16px var(--ui); letter-spacing: 0.05em; padding: 12px; cursor: pointer; }
+input:focus, select:focus { border-color: var(--ink); box-shadow: 4px 4px 0 var(--red); }
+.err { color: var(--red-dark); font-weight: 600; font-size: 13.5px; min-height: 20px; }
+
+.btn {
+  font: 700 13px var(--ui); letter-spacing: 0.18em; white-space: nowrap;
+  background: var(--red); color: #fff; border: 0; cursor: pointer;
+  padding: 14px 22px; position: relative; overflow: hidden;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  transition: background 0.2s, transform 0.1s;
+}
+.btn::after {
+  content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.25);
+  transform: translateX(-110%) skewX(-20deg); transition: transform 0.4s;
+}
+.btn:hover::after { transform: translateX(110%) skewX(-20deg); }
+.btn:hover { background: var(--red-dark); }
+.btn:active { transform: translateY(1px); }
+.btn.ghost { background: var(--ink); }
+.btn.ghost:hover { background: #22323f; }
+.btn.small { padding: 10px 16px; font-size: 11.5px; }
+.btn:disabled { opacity: 0.5; cursor: wait; }
+
+/* compute */
+.result-strip { display: flex; gap: 16px; margin: 8px 0 20px; align-items: stretch; }
+.check-tile {
+  background: var(--red); color: #fff; min-width: 130px; padding: 12px 16px;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+}
+.check-tile small { font-size: 10.5px; letter-spacing: 0.22em; font-weight: 700; opacity: 0.9; }
+.check-tile b { font-family: var(--display); font-weight: 400; font-size: 72px; line-height: 1; }
+.full-out { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; }
+.full-out small, .score-split small, .score-main small {
+  font-size: 10.5px; letter-spacing: 0.22em; font-weight: 700; color: var(--muted);
+}
+.mono { font-family: var(--mono); font-weight: 700; letter-spacing: 0.1em; word-break: break-all; }
+.mono.big { font-size: 26px; }
+.mono .ck { color: var(--red); }
+.full-out .btn { align-self: flex-start; }
+
+.steps ol { margin: 6px 0 14px; padding-left: 20px; color: var(--ink-2); }
+.steps li { margin: 3px 0; }
+.steps li:last-child { font-weight: 700; color: var(--ink); }
+.table-wrap { max-height: 320px; overflow: auto; border: 1px solid var(--line); }
+table.work { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.work th {
+  position: sticky; top: 0; background: var(--ink); color: #fff; text-align: left;
+  font-size: 11px; letter-spacing: 0.18em; padding: 8px 12px; font-weight: 600;
+}
+table.work td { padding: 6px 12px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 13px; }
+table.work tr:nth-child(even) td { background: rgba(15, 25, 35, 0.03); }
+
+.verdict { margin: 10px 0 16px; }
+.verdict:empty { display: none; }
+.banner {
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px; color: #fff;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+.banner .big { font-family: var(--display); font-size: 34px; letter-spacing: 0.06em; line-height: 1; }
+.banner p { margin: 0; font-size: 14px; opacity: 0.95; }
+.banner.ok { background: var(--teal); }
+.banner.bad { background: var(--red); }
+.banner.warn { background: var(--amber); }
+.banner.neutral { background: var(--ink-2); }
+.note { border-left: 3px solid var(--ink); padding: 10px 14px; background: rgba(15, 25, 35, 0.04); font-size: 14px; color: var(--ink-2); }
+.note em { color: var(--red); font-style: normal; font-weight: 700; }
+
+/* simulate */
+.sim-head { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.sim-head .grow { flex: 1; min-width: 240px; margin-bottom: 0; }
+.sim-head .field { margin-bottom: 0; }
+.sim-head .btn { height: 52px; }
+
+.scoreboard {
+  margin-top: 18px; background: var(--ink); color: #fff;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 30px; align-items: center;
+  padding: 22px 30px; position: relative; overflow: hidden;
+}
+.scoreboard::after {
+  content: ''; position: absolute; right: -40px; top: 0; bottom: 0; width: 220px;
+  background: repeating-linear-gradient(-60deg, rgba(255, 70, 85, 0.16) 0 8px, transparent 8px 18px);
+  pointer-events: none;
+}
+.score-main b { display: block; font-family: var(--display); font-weight: 400; font-size: 76px; line-height: 1; color: var(--red); }
+.score-split { display: flex; gap: 34px; flex-wrap: wrap; }
+.score-split b { display: block; font-family: var(--display); font-weight: 400; font-size: 38px; line-height: 1.1; }
+.score-split .ok b { color: #36d6c4; }
+.score-split .bad b { color: var(--red); }
+.score-split small { color: #9aa6b1; }
+.score-verdict {
+  position: relative; z-index: 1; font-family: var(--display); font-size: 30px; letter-spacing: 0.08em;
+  padding: 8px 18px; border: 2px solid currentColor; text-align: center; line-height: 1.1;
+}
+.score-verdict small { display: block; font-family: var(--ui); font-size: 10.5px; letter-spacing: 0.22em; font-weight: 600; }
+
+.type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+.type-card { background: var(--paper); padding: 18px 20px 18px; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; border: 0; text-align: left; font-family: var(--ui); color: var(--ink); }
+.type-card:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(15, 25, 35, 0.08); }
+.type-card .tc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.type-card h4 { margin: 0; font-size: 16px; letter-spacing: 0.06em; text-transform: uppercase; }
+.type-card .ex { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.type-card .rate { font-family: var(--display); font-size: 44px; line-height: 1; margin: 10px 0 6px; }
+.type-card .bar { height: 8px; background: var(--red-soft); position: relative; overflow: hidden; }
+.type-card .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--teal); transition: width 0.8s cubic-bezier(.2,.8,.2,1); }
+.type-card .meta { display: flex; justify-content: space-between; font-size: 12.5px; margin-top: 8px; color: var(--ink-2); }
+.type-card .info { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+.pill { font-size: 10.5px; letter-spacing: 0.18em; font-weight: 700; padding: 4px 8px; white-space: nowrap; display: inline-block; }
+.pill.ok { background: var(--teal-soft); color: var(--teal); }
+.pill.warn { background: var(--amber-soft); color: #a86a12; }
+.pill.bad { background: var(--red-soft); color: var(--red-dark); }
+.pill.na { background: rgba(15, 25, 35, 0.06); color: var(--muted); }
+
+.chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.chip {
+  font: 600 12px var(--ui); letter-spacing: 0.08em; padding: 6px 10px; cursor: pointer;
+  background: transparent; border: 1.5px solid var(--line); color: var(--ink-2);
+}
+.chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip b { color: var(--red); margin-left: 4px; }
+.miss-list { max-height: 420px; overflow: auto; }
+.miss {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center;
+  padding: 10px 12px; border-top: 1px solid var(--line);
+}
+.miss:nth-child(odd) { background: rgba(15, 25, 35, 0.025); }
+.miss .nums { font-family: var(--mono); font-size: 14.5px; letter-spacing: 0.08em; }
+.miss .nums .from { color: var(--muted); }
+.miss .nums mark { background: var(--red); color: #fff; padding: 0 1px; }
+.miss .nums .from mark { background: rgba(15, 25, 35, 0.15); color: var(--ink); }
+.miss .lbl { font-size: 12px; color: var(--muted); }
+.miss .t { font-size: 10.5px; letter-spacing: 0.14em; font-weight: 700; color: var(--red-dark); text-transform: uppercase; }
+.empty { padding: 26px; text-align: center; color: var(--teal); font-weight: 700; letter-spacing: 0.1em; border: 2px dashed var(--teal-soft); }
+
+/* sandbox */
+.sandbox { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 6px 0 4px; }
+.tile { display: flex; flex-direction: column; align-items: center; width: 34px; }
+.tile button {
+  width: 100%; border: 0; background: rgba(15, 25, 35, 0.06); color: var(--ink-2); cursor: pointer; font-size: 10px; padding: 3px 0;
+}
+.tile button:hover { background: var(--ink); color: #fff; }
+.tile .d {
+  font: 700 22px var(--mono); width: 100%; text-align: center; padding: 6px 0;
+  background: #fff; border-left: 1px solid var(--line); border-right: 1px solid var(--line);
+}
+.tile.changed .d { background: var(--red); color: #fff; }
+.tile.check .d { box-shadow: inset 0 -3px 0 var(--red); }
+.swap {
+  border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 13px; padding: 0 1px; width: 14px;
+}
+.swap:hover { color: var(--red); }
+
+/* range */
+.range-table-wrap { overflow-x: auto; margin-top: 18px; }
+table.matrix { width: 100%; border-collapse: separate; border-spacing: 4px; min-width: 820px; }
+table.matrix th {
+  font-size: 11px; letter-spacing: 0.16em; font-weight: 700; color: var(--ink-2); text-align: center; padding: 8px 4px; text-transform: uppercase;
+}
+table.matrix th.alg { text-align: left; }
+table.matrix td { text-align: center; padding: 12px 6px; font-family: var(--display); font-size: 22px; letter-spacing: 0.03em; }
+table.matrix td.alg { text-align: left; background: var(--ink); color: #fff; font-family: var(--ui); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; padding-left: 14px; }
+table.matrix td.alg small { display: block; font-weight: 500; color: #9aa6b1; font-size: 11px; letter-spacing: 0.04em; }
+table.matrix td small.n { display: block; font-family: var(--ui); font-size: 10.5px; letter-spacing: 0.06em; opacity: 0.75; }
+td.r-ok { background: var(--teal-soft); color: var(--teal); }
+td.r-warn { background: var(--amber-soft); color: #a86a12; }
+td.r-bad { background: var(--red-soft); color: var(--red-dark); }
+td.r-na { background: rgba(15, 25, 35, 0.04); color: var(--muted); }
+
+.takeaways { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 18px; }
+.take { background: var(--paper); padding: 16px 18px; border-top: 4px solid var(--ink); }
+.take.weak { border-top-color: var(--red); }
+.take h4 { margin: 0 0 6px; letter-spacing: 0.08em; text-transform: uppercase; font-size: 15px; }
+.take p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.take code, .intel code { font-family: var(--mono); background: var(--red-soft); color: var(--red-dark); padding: 1px 5px; font-size: 12.5px; }
+
+/* briefing */
+.brief-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.brief-grid p { color: var(--ink-2); margin: 0; }
+ul.intel { margin: 0; padding-left: 0; list-style: none; }
+ul.intel li { padding: 7px 0 7px 18px; border-top: 1px solid var(--line); position: relative; color: var(--ink-2); }
+ul.intel li::before { content: ''; position: absolute; left: 0; top: 15px; width: 8px; height: 3px; background: var(--red); }
+
+.foot {
+  max-width: 1280px; margin: 0 auto; padding: 18px clamp(16px, 4vw, 48px) 30px;
+  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  font-size: 11.5px; letter-spacing: 0.16em; color: var(--muted); font-weight: 600; border-top: 1px solid var(--line);
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .agent-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .grid-2, .grid-2.lower { grid-template-columns: 1fr; }
+  .scoreboard { grid-template-columns: 1fr; gap: 16px; }
+  .score-verdict { justify-self: start; }
+}
+@media (max-width: 720px) {
+  .topbar { flex-direction: row; align-items: center; }
+  .nav-algo-label { display: none; }
+  .nav-algo select { min-width: 130px; }
+  .agent-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .type-grid, .brief-grid { grid-template-columns: 1fr; }
+  .result-strip { flex-direction: column; }
+  .section-meta { display: none; }
+  .mono.big { font-size: 20px; }
+}
+
+</style>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-word" aria-hidden="true">CHECKPOINT</div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <div class="brand-name">CHECKPOINT</div>
+        <div class="brand-sub">CHECK DIGIT LAB</div>
+      </div>
+    </div>
+    <div class="nav-algo">
+      <span class="nav-algo-label">ALGORITHM</span>
+      <select id="navAlgo" aria-label="Choose algorithm"></select>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-kicker"><span class="tick"></span> TRAINING PROTOCOL // ERROR DETECTION</div>
+    <h1>BARCODE &amp; CARD<br /><em>NUMBER VALIDATOR</em> LAB</h1>
+    <p class="hero-copy">Barcodes, bank cards and ID numbers end with one guard digit computed from all the others.
+      Compute it, then attack it with typing mistakes and see which ones get caught — and which slip through.</p>
+  </section>
+
+  <section class="picker">
+    <div class="section-head">
+      <h2>SELECT YOUR ALGORITHM</h2>
+      <div class="section-line"></div>
+      <div class="section-meta" id="pickerMeta"></div>
+    </div>
+    <div class="agent-row" id="agentRow"></div>
+  </section>
+
+  <main>
+    <div class="section-head"><h2><span class="num">01</span>CALCULATE &amp; CHECK</h2><div class="section-line"></div><div class="section-meta">STEP 1</div></div>
+    <section class="panel" id="panel-compute">
+      <div class="grid-2">
+        <div class="card cut">
+          <div class="card-tag">01 // GENERATE</div>
+          <h3>Calculate the check digit</h3>
+          <label class="field">
+            <span id="payloadLabel">Digits before the check digit</span>
+            <div class="input-row">
+              <input id="payloadInput" inputmode="numeric" autocomplete="off" spellcheck="false" />
+              <button class="btn ghost" id="payloadRandom" title="Random digits">RANDOM</button>
+            </div>
+          </label>
+          <div id="payloadError" class="err"></div>
+          <div class="result-strip">
+            <div class="check-tile cut-sm"><small>CHECK DIGIT</small><b id="checkOut">–</b></div>
+            <div class="full-out">
+              <small>FULL NUMBER</small>
+              <div class="mono big" id="fullOut">–</div>
+              <button class="btn small" id="sendToSim">ATTACK THIS NUMBER →</button>
+            </div>
+          </div>
+          <div class="steps">
+            <div class="card-tag">HOW IT WAS CALCULATED</div>
+            <ol id="stepsList"></ol>
+            <div class="table-wrap"><table class="work" id="workTable"></table></div>
+          </div>
+        </div>
+
+        <div class="card cut">
+          <div class="card-tag">02 // VERIFY</div>
+          <h3>Check a full number</h3>
+          <label class="field">
+            <span>Full number including its last digit</span>
+            <input id="verifyInput" inputmode="numeric" autocomplete="off" spellcheck="false" />
+          </label>
+          <div class="verdict" id="verifyVerdict"></div>
+          <div class="note">
+            <b>How checking works:</b> take every digit except the last, recompute the check digit,
+            and compare. If they match the number is <em>probably</em> typed right — "probably", because some mistakes produce the same check digit.
+            Step 2 below shows exactly which ones.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-head"><h2><span class="num">02</span>TYPING-MISTAKE TEST</h2><div class="section-line"></div><div class="section-meta">STEP 2</div></div>
+    <section class="panel" id="panel-simulate">
+      <div class="card cut">
+        <div class="card-tag">03 // TARGET</div>
+        <div class="sim-head">
+          <label class="field grow">
+            <span>A valid number to attack with typing mistakes</span>
+            <input id="simInput" inputmode="numeric" autocomplete="off" spellcheck="false" />
+          </label>
+          <button class="btn ghost" id="simRandom">RANDOM VALID</button>
+          <button class="btn" id="simRun">RUN SIMULATION</button>
+        </div>
+        <div id="simError" class="err"></div>
+      </div>
+
+      <div id="simResults" hidden>
+        <div class="scoreboard cut">
+          <div class="score-main">
+            <small>DETECTION RATE</small>
+            <b id="scoreRate">–</b>
+          </div>
+          <div class="score-split">
+            <div><small>MISTAKES TESTED</small><b id="scoreTotal">–</b></div>
+            <div class="ok"><small>CAUGHT</small><b id="scoreCaught">–</b></div>
+            <div class="bad"><small>SLIPPED THROUGH</small><b id="scoreMissed">–</b></div>
+          </div>
+          <div class="score-verdict" id="scoreVerdict"></div>
+        </div>
+
+        <div class="type-grid" id="typeGrid"></div>
+
+        <div class="grid-2 lower">
+          <div class="card cut">
+            <div class="card-tag">04 // SLIPPED THROUGH</div>
+            <h3>Mistakes the check digit did <em>not</em> catch</h3>
+            <div class="chip-row" id="missFilter"></div>
+            <div class="miss-list" id="missList"></div>
+          </div>
+          <div class="card cut">
+            <div class="card-tag">05 // SANDBOX</div>
+            <h3>Make your own typo</h3>
+            <p class="muted">Use ▲ ▼ to change a digit and ⇄ to swap neighbours. Red digits differ from the original.</p>
+            <div class="sandbox" id="sandbox"></div>
+            <div class="verdict" id="sandboxVerdict"></div>
+            <button class="btn ghost small" id="sandboxReset">RESET</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-head"><h2><span class="num">03</span>ALL ALGORITHMS COMPARED</h2><div class="section-line"></div><div class="section-meta">STEP 3</div></div>
+    <section class="panel" id="panel-range">
+      <div class="card cut">
+        <div class="card-tag">06 // RANGE REPORT</div>
+        <div class="sim-head">
+          <div class="grow">
+            <h3>All algorithms, head to head</h3>
+            <p class="muted">Generates random valid numbers for every algorithm, fires every kind of mistake at each one, and totals the detection rate.</p>
+          </div>
+          <label class="field">
+            <span>Numbers per algorithm</span>
+            <select id="rangeCount"><option>20</option><option selected>50</option><option>100</option></select>
+          </label>
+          <button class="btn" id="rangeRun">RUN RANGE</button>
+        </div>
+      </div>
+      <div id="rangeResults"></div>
+    </section>
+
+    <div class="section-head"><h2><span class="num">04</span>HOW IT WORKS</h2><div class="section-line"></div><div class="section-meta">INFO</div></div>
+    <section class="panel" id="panel-briefing">
+      <div class="brief-grid">
+        <div class="card cut">
+          <div class="card-tag">INTEL 01</div>
+          <h3>What is a check digit?</h3>
+          <p>An extra digit at the end of a number, calculated from all the other digits with a fixed formula.
+            Shops, banks and ID systems recompute it whenever a number is typed or scanned. A mismatch means
+            "someone made a mistake" — before the wrong product is charged or money goes to the wrong card.</p>
+        </div>
+        <div class="card cut">
+          <div class="card-tag">INTEL 02</div>
+          <h3>Why can't it catch everything?</h3>
+          <p>One digit has only 10 (or 11) possible values. Every possible mistake lands on one of them,
+            so roughly <b>1 in 10</b> random mistakes will land on the right one by luck. Good algorithms make sure
+            the <em>common</em> mistakes — one wrong digit, two swapped digits — never get lucky.</p>
+        </div>
+        <div class="card cut">
+          <div class="card-tag">INTEL 03</div>
+          <h3>Known blind spots</h3>
+          <ul class="intel">
+            <li><b>Luhn</b> — misses the swap <code>09 ↔ 90</code>, every jump swap (<code>4x7 → 7x4</code>) and twin errors <code>22 ↔ 55</code>, <code>33 ↔ 66</code>, <code>44 ↔ 77</code>.</li>
+            <li><b>EAN / UPC / ISBN-13</b> — misses swaps of digits that differ by 5, like <code>16 ↔ 61</code>, and never catches jump swaps.</li>
+            <li><b>ISBN-10</b> — catches all single typos and swaps, but needs the extra symbol <code>X</code>.</li>
+            <li><b>Verhoeff &amp; Damm</b> — catch every single typo and every adjacent swap using only digits.</li>
+            <li><b>Everyone</b> — about 10% of double typos slip through. That is the price of one digit.</li>
+          </ul>
+        </div>
+        <div class="card cut">
+          <div class="card-tag">INTEL 04</div>
+          <h3>Reading the results</h3>
+          <ul class="intel">
+            <li><span class="pill ok">FLAWLESS</span> every mistake of that kind was caught.</li>
+            <li><span class="pill warn">HELD</span> 90% or more caught — a few slipped through.</li>
+            <li><span class="pill bad">BREACHED</span> under 90% caught — this is a real blind spot.</li>
+            <li>Numbers here are random demos. Never type a real card number into any website you don't trust.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>CHECKPOINT // CHECK DIGIT LAB</span>
+    <span>All maths runs in your browser — nothing is sent anywhere.</span>
+  </footer>
+
+  <script>
+/*
+ * Check-digit engine: computes, validates and stress-tests check digits.
+ * Works in the browser (window.CheckDigit) and in Node (require).
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CheckDigit = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const DIGITS = '0123456789';
+  const clean = (s) => String(s == null ? '' : s).replace(/[\s-]/g, '').toUpperCase();
+  const isDigits = (s) => /^[0-9]+$/.test(s);
+
+  /* ---------- lookup tables ---------- */
+  const VERHOEFF_D = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
+    [2, 3, 4, 0, 1, 7, 8, 9, 5, 6], [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
+    [4, 0, 1, 2, 3, 9, 5, 6, 7, 8], [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
+    [6, 5, 9, 8, 7, 1, 0, 4, 3, 2], [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
+    [8, 7, 6, 5, 9, 3, 2, 1, 0, 4], [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+  ];
+  const VERHOEFF_P = [
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
+    [5, 8, 0, 3, 7, 9, 6, 1, 4, 2], [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
+    [9, 4, 5, 3, 1, 2, 6, 8, 7, 0], [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
+    [2, 7, 9, 3, 8, 0, 6, 4, 1, 5], [7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
+  ];
+  const VERHOEFF_INV = [0, 4, 3, 2, 1, 5, 6, 7, 8, 9];
+  const DAMM = [
+    [0, 3, 1, 7, 5, 9, 8, 6, 4, 2], [7, 0, 9, 2, 1, 5, 4, 8, 6, 3],
+    [4, 2, 0, 6, 8, 7, 1, 3, 5, 9], [1, 7, 5, 0, 9, 8, 3, 4, 2, 6],
+    [6, 1, 2, 3, 0, 4, 5, 9, 7, 8], [3, 6, 7, 4, 2, 0, 9, 5, 8, 1],
+    [5, 8, 6, 9, 7, 2, 0, 1, 3, 4], [8, 9, 4, 5, 3, 6, 2, 0, 1, 7],
+    [9, 4, 3, 8, 6, 1, 7, 2, 0, 5], [2, 5, 8, 1, 4, 3, 6, 7, 9, 0],
+  ];
+
+  /* ---------- algorithms: each explain() returns the working + the digit ---------- */
+  function luhnExplain(p) {
+    const n = p.length;
+    let sum = 0;
+    const rows = [];
+    for (let i = 0; i < n; i++) {
+      const d = +p[i];
+      const dbl = (n - 1 - i) % 2 === 0;
+      let v = dbl ? d * 2 : d;
+      const note = dbl ? (v > 9 ? `${v} → ${v - 9}` : String(v)) : String(v);
+      if (v > 9) v -= 9;
+      sum += v;
+      rows.push([i + 1, d, dbl ? '×2' : '×1', note]);
+    }
+    const check = String((10 - (sum % 10)) % 10);
+    return {
+      columns: ['Pos', 'Digit', 'Rule', 'Value'],
+      rows,
+      steps: [`Double every 2nd digit starting from the right; if it goes above 9, subtract 9`,
+        `Sum of values = ${sum}`, `${sum} mod 10 = ${sum % 10}`,
+        `Check digit = (10 − ${sum % 10}) mod 10 = ${check}`],
+      check,
+    };
+  }
+
+  function gtinExplain(p) {
+    const n = p.length;
+    let sum = 0;
+    const rows = [];
+    for (let i = 0; i < n; i++) {
+      const d = +p[i];
+      const w = (n - 1 - i) % 2 === 0 ? 3 : 1;
+      sum += d * w;
+      rows.push([i + 1, d, '×' + w, d * w]);
+    }
+    const check = String((10 - (sum % 10)) % 10);
+    return {
+      columns: ['Pos', 'Digit', 'Weight', 'Product'],
+      rows,
+      steps: [`Weights alternate 3, 1, 3, 1… starting from the right`,
+        `Weighted sum = ${sum}`, `${sum} mod 10 = ${sum % 10}`,
+        `Check digit = (10 − ${sum % 10}) mod 10 = ${check}`],
+      check,
+    };
+  }
+
+  function isbn10Explain(p) {
+    let sum = 0;
+    const rows = [];
+    for (let i = 0; i < p.length; i++) {
+      const d = +p[i];
+      const w = 10 - i;
+      sum += d * w;
+      rows.push([i + 1, d, '×' + w, d * w]);
+    }
+    const c = (11 - (sum % 11)) % 11;
+    const check = c === 10 ? 'X' : String(c);
+    return {
+      columns: ['Pos', 'Digit', 'Weight', 'Product'],
+      rows,
+      steps: [`Weights go 10, 9, 8 … 2 from the left`,
+        `Weighted sum = ${sum}`, `${sum} mod 11 = ${sum % 11}`,
+        `Check = (11 − ${sum % 11}) mod 11 = ${c}${c === 10 ? ' → written as X' : ''}`],
+      check,
+    };
+  }
+
+  function verhoeffExplain(p) {
+    let c = 0;
+    const rows = [];
+    const rev = p.split('').reverse();
+    rev.forEach((ch, k) => {
+      const d = +ch;
+      const perm = VERHOEFF_P[(k + 1) % 8][d];
+      const next = VERHOEFF_D[c][perm];
+      rows.push([k + 1, d, `p${(k + 1) % 8}(${d}) = ${perm}`, `d(${c}, ${perm}) = ${next}`]);
+      c = next;
+    });
+    const check = String(VERHOEFF_INV[c]);
+    return {
+      columns: ['Step', 'Digit', 'Permute', 'Combine'],
+      rows,
+      steps: [`Digits are read right-to-left; each is scrambled by a position-based permutation`,
+        `…then combined using the dihedral group D5 table (not plain addition)`,
+        `Final state = ${c}`, `Check digit = inverse(${c}) = ${check}`],
+      check,
+    };
+  }
+
+  function dammExplain(p) {
+    let t = 0;
+    const rows = [];
+    for (let i = 0; i < p.length; i++) {
+      const d = +p[i];
+      const next = DAMM[t][d];
+      rows.push([i + 1, d, `row ${t}, col ${d}`, next]);
+      t = next;
+    }
+    const check = String(t);
+    return {
+      columns: ['Pos', 'Digit', 'Table lookup', 'Interim'],
+      rows,
+      steps: [`Start with interim = 0; for each digit look up table[interim][digit]`,
+        `The table is a special "totally anti-symmetric" quasigroup`,
+        `Final interim = ${t}`, `Check digit = ${check} (appending it brings the interim back to 0)`],
+      check,
+    };
+  }
+
+  const compute = (fn) => (p) => fn(p).check;
+
+  /* ---------- schemes ---------- */
+  const SCHEMES = [
+    {
+      id: 'luhn', code: 'LN', name: 'Luhn', full: 'Luhn mod 10', cls: 'MOD 10',
+      usedIn: 'Bank cards · IMEI · SIM', length: null, defaultLength: 16, prefix: '4',
+      checkAlphabet: DIGITS, explain: luhnExplain, compute: compute(luhnExplain),
+      sample: '4539148803436467',
+      blurb: 'Doubles every second digit. Catches every single typo and nearly every neighbour swap (not 09 ↔ 90) — but no jump swaps.',
+    },
+    {
+      id: 'ean13', code: 'EA', name: 'EAN-13', full: 'EAN-13 barcode', cls: 'MOD 10 · 3-1',
+      usedIn: 'Shop barcodes worldwide', length: 13, prefix: '890',
+      checkAlphabet: DIGITS, explain: gtinExplain, compute: compute(gtinExplain),
+      sample: '4006381333931',
+      blurb: 'Weights 1-3-1-3. Catches every single typo, but misses swaps of digits that differ by 5.',
+    },
+    {
+      id: 'upca', code: 'UP', name: 'UPC-A', full: 'UPC-A barcode', cls: 'MOD 10 · 3-1',
+      usedIn: 'US / Canada products', length: 12, prefix: '0',
+      checkAlphabet: DIGITS, explain: gtinExplain, compute: compute(gtinExplain),
+      sample: '036000291452',
+      blurb: 'Same maths as EAN-13 with 12 digits. Same blind spot: swaps like 16 ↔ 61.',
+    },
+    {
+      id: 'isbn10', code: 'IB', name: 'ISBN-10', full: 'ISBN-10 (mod 11)', cls: 'MOD 11',
+      usedIn: 'Books printed before 2007', length: 10, prefix: '0',
+      checkAlphabet: DIGITS + 'X', explain: isbn10Explain, compute: compute(isbn10Explain),
+      sample: '0306406152',
+      blurb: 'Uses a prime (11) so it catches ALL single typos and ALL swaps. Cost: needs an extra symbol, X.',
+    },
+    {
+      id: 'isbn13', code: 'I3', name: 'ISBN-13', full: 'ISBN-13 (EAN)', cls: 'MOD 10 · 3-1',
+      usedIn: 'Books since 2007', length: 13, prefix: '978',
+      checkAlphabet: DIGITS, explain: gtinExplain, compute: compute(gtinExplain),
+      sample: '9780306406157',
+      blurb: 'A book number in barcode form. Weaker than the old ISBN-10 at catching swaps.',
+    },
+    {
+      id: 'verhoeff', code: 'VH', name: 'Verhoeff', full: 'Verhoeff (D5 group)', cls: 'GROUP D5',
+      usedIn: 'Aadhaar-style IDs', length: 12, prefix: (rng) => String(2 + Math.floor(rng() * 8)),
+      checkAlphabet: DIGITS, explain: verhoeffExplain, compute: compute(verhoeffExplain),
+      sample: '234123412346',
+      blurb: 'Uses symmetry-group maths instead of adding. Catches every single typo and every adjacent swap.',
+    },
+    {
+      id: 'damm', code: 'DM', name: 'Damm', full: 'Damm quasigroup', cls: 'QUASIGROUP',
+      usedIn: 'Modern ID & order numbers', length: null, defaultLength: 10, prefix: '',
+      checkAlphabet: DIGITS, explain: dammExplain, compute: compute(dammExplain),
+      sample: '5724193866',
+      blurb: 'One small lookup table. Catches every single typo and every adjacent swap, no extra symbol needed.',
+    },
+  ];
+  const byId = Object.fromEntries(SCHEMES.map((s) => [s.id, s]));
+  const getScheme = (s) => (typeof s === 'string' ? byId[s] : s);
+
+  /* ---------- validation ---------- */
+  function isValid(schemeIn, full) {
+    const scheme = getScheme(schemeIn);
+    const s = clean(full);
+    if (s.length < 2) return false;
+    const payload = s.slice(0, -1);
+    const ch = s.slice(-1);
+    if (!isDigits(payload) || !scheme.checkAlphabet.includes(ch)) return false;
+    return scheme.compute(payload) === ch;
+  }
+
+  /** Detailed check for the UI: reasons, expected digit, etc. */
+  function inspect(schemeIn, raw) {
+    const scheme = getScheme(schemeIn);
+    const s = clean(raw);
+    const problems = [];
+    if (!s) return { value: s, valid: false, problems: ['Enter a number'], expected: null };
+    const payload = s.slice(0, -1);
+    const ch = s.slice(-1);
+    if (!isDigits(payload) || !scheme.checkAlphabet.includes(ch)) {
+      problems.push(scheme.id === 'isbn10' ? 'Only digits allowed (X only as the last character)' : 'Only digits allowed');
+    }
+    if (scheme.length && s.length !== scheme.length) {
+      problems.push(`${scheme.name} numbers have ${scheme.length} digits — this has ${s.length}`);
+    }
+    if (s.length < 2) problems.push('Need at least 2 digits');
+    if (problems.length) return { value: s, valid: false, problems, expected: null };
+    const expected = scheme.compute(payload);
+    return { value: s, valid: expected === ch, problems: [], expected, given: ch };
+  }
+
+  function payloadProblems(schemeIn, raw) {
+    const scheme = getScheme(schemeIn);
+    const p = clean(raw);
+    if (!p) return ['Enter the digits before the check digit'];
+    if (!isDigits(p)) return ['Only digits allowed'];
+    if (scheme.length && p.length !== scheme.length - 1) {
+      return [`${scheme.name} needs ${scheme.length - 1} digits before the check digit — this has ${p.length}`];
+    }
+    return [];
+  }
+
+  /* ---------- random helpers ---------- */
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hashStr(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+
+  function generate(schemeIn, rng = Math.random) {
+    const scheme = getScheme(schemeIn);
+    const len = scheme.length || scheme.defaultLength;
+    let p = typeof scheme.prefix === 'function' ? scheme.prefix(rng) : scheme.prefix;
+    while (p.length < len - 1) p += Math.floor(rng() * 10);
+    return p + scheme.compute(p);
+  }
+
+  /* ---------- typing-mistake simulator ---------- */
+  const ERROR_TYPES = [
+    { id: 'single', name: 'Single-digit typo', example: '4 → 7', info: 'One digit typed wrong. The most common mistake (~80% of real errors).' },
+    { id: 'adjacent', name: 'Adjacent swap', example: '47 → 74', info: 'Two neighbouring digits swapped. About 10% of real errors.' },
+    { id: 'jump', name: 'Jump swap', example: '4x7 → 7x4', info: 'Digits two places apart swapped over a middle digit.' },
+    { id: 'twin', name: 'Twin error', example: '44 → 77', info: 'A doubled digit typed as a different doubled digit.' },
+    { id: 'phonetic', name: 'Phonetic error', example: '13 ↔ 30', info: '"Thirteen" heard as "thirty" (and the reverse).' },
+    { id: 'double', name: 'Two random typos', example: '2 digits wrong', info: 'Two different digits mistyped at once (random sample).' },
+  ];
+
+  const alphabetAt = (scheme, s, i) => (i === s.length - 1 ? scheme.checkAlphabet : DIGITS);
+  const setAt = (s, i, c) => s.slice(0, i) + c + s.slice(i + 1);
+  const swap = (s, i, j) => { const a = s.split(''); [a[i], a[j]] = [a[j], a[i]]; return a.join(''); };
+
+  function mutations(schemeIn, number, opts = {}) {
+    const scheme = getScheme(schemeIn);
+    const s = clean(number);
+    const n = s.length;
+    const out = { single: [], adjacent: [], jump: [], twin: [], phonetic: [], double: [] };
+
+    for (let i = 0; i < n; i++) {
+      for (const c of alphabetAt(scheme, s, i)) {
+        if (c !== s[i]) out.single.push({ value: setAt(s, i, c), pos: [i], label: `#${i + 1}: ${s[i]} → ${c}` });
+      }
+    }
+    for (let i = 0; i < n - 1; i++) {
+      if (s[i] !== s[i + 1]) out.adjacent.push({ value: swap(s, i, i + 1), pos: [i, i + 1], label: `#${i + 1}-${i + 2}: ${s[i]}${s[i + 1]} → ${s[i + 1]}${s[i]}` });
+    }
+    for (let i = 0; i < n - 2; i++) {
+      if (s[i] !== s[i + 2]) out.jump.push({ value: swap(s, i, i + 2), pos: [i, i + 2], label: `#${i + 1}↔#${i + 3}: ${s[i]}${s[i + 1]}${s[i + 2]} → ${s[i + 2]}${s[i + 1]}${s[i]}` });
+    }
+    for (let i = 0; i < n - 1; i++) {
+      if (s[i] === s[i + 1] && DIGITS.includes(s[i])) {
+        for (const b of DIGITS) {
+          if (b !== s[i]) out.twin.push({ value: setAt(setAt(s, i, b), i + 1, b), pos: [i, i + 1], label: `#${i + 1}-${i + 2}: ${s[i]}${s[i]} → ${b}${b}` });
+        }
+      }
+    }
+    for (let i = 0; i < n - 1; i++) {
+      const a = s[i], b = s[i + 1];
+      if (a === '1' && b >= '2' && b <= '9') out.phonetic.push({ value: setAt(setAt(s, i, b), i + 1, '0'), pos: [i, i + 1], label: `#${i + 1}-${i + 2}: 1${b} → ${b}0` });
+      if (a >= '2' && a <= '9' && b === '0') out.phonetic.push({ value: setAt(setAt(s, i, '1'), i + 1, a), pos: [i, i + 1], label: `#${i + 1}-${i + 2}: ${a}0 → 1${a}` });
+    }
+    const samples = opts.doubleSamples == null ? 300 : opts.doubleSamples;
+    if (n >= 2 && samples > 0) {
+      const rng = mulberry32(hashStr(s) ^ (opts.seed || 0));
+      for (let k = 0; k < samples; k++) {
+        const i = Math.floor(rng() * n);
+        let j = Math.floor(rng() * (n - 1));
+        if (j >= i) j++;
+        const ai = alphabetAt(scheme, s, i).replace(s[i], '');
+        const aj = alphabetAt(scheme, s, j).replace(s[j], '');
+        const ci = ai[Math.floor(rng() * ai.length)];
+        const cj = aj[Math.floor(rng() * aj.length)];
+        const [lo, hi] = i < j ? [i, j] : [j, i];
+        out.double.push({ value: setAt(setAt(s, i, ci), j, cj), pos: [lo, hi], label: `#${i + 1}: ${s[i]}→${ci}, #${j + 1}: ${s[j]}→${cj}` });
+      }
+    }
+    return out;
+  }
+
+  /** Run every simulated mistake against the validator and score it. */
+  function simulate(schemeIn, number, opts = {}) {
+    const scheme = getScheme(schemeIn);
+    const s = clean(number);
+    const muts = mutations(scheme, s, opts);
+    const types = ERROR_TYPES.map((t) => {
+      const list = muts[t.id];
+      const missed = list.filter((m) => isValid(scheme, m.value));
+      const total = list.length;
+      const caught = total - missed.length;
+      return { ...t, total, caught, missed: missed.length, rate: total ? caught / total : null, missedList: missed };
+    });
+    const total = types.reduce((a, t) => a + t.total, 0);
+    const caught = types.reduce((a, t) => a + t.caught, 0);
+    return { scheme: scheme.id, number: s, valid: isValid(scheme, s), types, total, caught, missed: total - caught, rate: total ? caught / total : null };
+  }
+
+  /** Test many random valid numbers for every scheme and compare. */
+  function rangeReport(count = 50, seed = 7) {
+    return SCHEMES.map((scheme) => {
+      const rng = mulberry32(seed + hashStr(scheme.id));
+      const agg = Object.fromEntries(ERROR_TYPES.map((t) => [t.id, { total: 0, caught: 0 }]));
+      const pairs = {};
+      for (let k = 0; k < count; k++) {
+        const num = generate(scheme, rng);
+        const r = simulate(scheme, num, { doubleSamples: 100, seed: k });
+        r.types.forEach((t) => { agg[t.id].total += t.total; agg[t.id].caught += t.caught; });
+        r.types.find((t) => t.id === 'adjacent').missedList.forEach((m) => {
+          const [i, j] = m.pos;
+          const key = [num[i], num[j]].sort().join('') ;
+          pairs[key] = (pairs[key] || 0) + 1;
+        });
+      }
+      const rates = Object.fromEntries(Object.entries(agg).map(([k, v]) => [k, { ...v, rate: v.total ? v.caught / v.total : null }]));
+      const topPairs = Object.entries(pairs).sort((a, b) => b[1] - a[1]).slice(0, 4)
+        .map(([k, c]) => ({ pair: `${k[0]}${k[1]} ↔ ${k[1]}${k[0]}`, count: c }));
+      return { scheme: scheme.id, rates, topPairs };
+    });
+  }
+
+  return {
+    DIGITS, SCHEMES, ERROR_TYPES, clean, getScheme, isValid, inspect, payloadProblems,
+    generate, mutations, simulate, rangeReport, mulberry32,
+  };
+});
+
+</script>
+  <script>
+/* CHECKPOINT — UI wiring for the check digit lab. */
+(function () {
+  'use strict';
+  const C = window.CheckDigit;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const pct = (r) => (r == null ? '—' : (Math.floor(r * 1000) / 10).toFixed(r === 1 ? 0 : 1) + '%');
+  const grade = (r) => (r == null ? 'na' : r === 1 ? 'ok' : r >= 0.9 ? 'warn' : 'bad');
+  const GRADE_LABEL = { ok: 'FLAWLESS', warn: 'HELD', bad: 'BREACHED', na: 'NO TARGETS' };
+
+  const state = { scheme: C.SCHEMES[0], sim: null, missFilter: 'all', sandbox: null };
+
+  function scrollToId(id) {
+    const el = $(id);
+    const bar = document.querySelector('.topbar').offsetHeight;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - bar - 12, behavior: 'smooth' });
+  }
+
+  /* ---------- nav-bar algorithm switcher ---------- */
+  $('navAlgo').innerHTML = C.SCHEMES.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  $('navAlgo').addEventListener('change', (e) => selectScheme(e.target.value));
+
+  /* ---------- algorithm picker ---------- */
+  function renderPicker() {
+    const row = $('agentRow');
+    row.innerHTML = C.SCHEMES.map((s) => `
+      <button class="agent ${s.id === state.scheme.id ? 'active' : ''}" data-id="${s.id}">
+        <span class="cls">${esc(s.cls)}</span>
+        <span class="code">${esc(s.code)}</span>
+        <span class="nm">${esc(s.name)}</span>
+        <span class="use">${esc(s.usedIn)}</span>
+      </button>`).join('');
+    let blurb = document.querySelector('.agent-blurb');
+    if (!blurb) {
+      blurb = document.createElement('div');
+      blurb.className = 'agent-blurb';
+      row.after(blurb);
+    }
+    blurb.innerHTML = `<b>${esc(state.scheme.full.toUpperCase())}</b>${esc(state.scheme.blurb)}`;
+    $('navAlgo').value = state.scheme.id;
+    $('pickerMeta').textContent = `${C.SCHEMES.indexOf(state.scheme) + 1} / ${C.SCHEMES.length} LOADED`;
+    row.querySelectorAll('.agent').forEach((b) => b.addEventListener('click', () => selectScheme(b.dataset.id)));
+  }
+
+  function selectScheme(id) {
+    state.scheme = C.getScheme(id);
+    renderPicker();
+    const s = state.scheme;
+    $('payloadInput').value = s.sample.slice(0, -1);
+    $('verifyInput').value = s.sample;
+    $('simInput').value = s.sample;
+    const len = s.length ? `${s.length - 1} digits` : 'any length';
+    $('payloadLabel').textContent = `Digits before the check digit (${len})`;
+    updateCompute();
+    updateVerify();
+    runSimulation();
+  }
+
+  /* ---------- 01 compute ---------- */
+  function updateCompute() {
+    const s = state.scheme;
+    const p = C.clean($('payloadInput').value);
+    const problems = C.payloadProblems(s, p);
+    $('payloadError').textContent = problems.join(' · ');
+    if (problems.length) {
+      $('checkOut').textContent = '–';
+      $('fullOut').textContent = '–';
+      $('stepsList').innerHTML = '';
+      $('workTable').innerHTML = '';
+      $('sendToSim').disabled = true;
+      return;
+    }
+    const ex = s.explain(p);
+    $('checkOut').textContent = ex.check;
+    $('fullOut').innerHTML = `${esc(p)}<span class="ck">${esc(ex.check)}</span>`;
+    $('sendToSim').disabled = false;
+    $('stepsList').innerHTML = ex.steps.map((t) => `<li>${esc(t)}</li>`).join('');
+    $('workTable').innerHTML =
+      `<thead><tr>${ex.columns.map((c) => `<th>${esc(c.toUpperCase())}</th>`).join('')}</tr></thead>` +
+      `<tbody>${ex.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  }
+  $('payloadInput').addEventListener('input', updateCompute);
+  $('payloadRandom').addEventListener('click', () => {
+    $('payloadInput').value = C.generate(state.scheme).slice(0, -1);
+    updateCompute();
+  });
+  $('sendToSim').addEventListener('click', () => {
+    const p = C.clean($('payloadInput').value);
+    $('simInput').value = p + state.scheme.compute(p);
+    runSimulation();
+    scrollToId('panel-simulate');
+  });
+
+  /* ---------- 01 verify ---------- */
+  function banner(kind, big, text) {
+    return `<div class="banner ${kind}"><div class="big">${esc(big)}</div><p>${text}</p></div>`;
+  }
+  function updateVerify() {
+    const r = C.inspect(state.scheme, $('verifyInput').value);
+    const out = $('verifyVerdict');
+    if (r.problems.length) out.innerHTML = banner('neutral', 'CHECK INPUT', esc(r.problems.join(' · ')));
+    else if (r.valid) out.innerHTML = banner('ok', 'VALID', `Recomputed check digit <b>${esc(r.expected)}</b> matches the last digit. Looks typed correctly.`);
+    else out.innerHTML = banner('bad', 'INVALID', `Last digit is <b>${esc(r.given)}</b> but the other digits give <b>${esc(r.expected)}</b>. There's a mistake somewhere.`);
+  }
+  $('verifyInput').addEventListener('input', updateVerify);
+
+  /* ---------- 02 simulate ---------- */
+  function highlight(value, pos, cls) {
+    const set = new Set(pos);
+    return `<span class="${cls}">${value.split('').map((c, i) => (set.has(i) ? `<mark>${esc(c)}</mark>` : esc(c))).join('')}</span>`;
+  }
+
+  function runSimulation() {
+    const s = state.scheme;
+    let r = C.inspect(s, $('simInput').value);
+    if (r.problems.length) {
+      $('simError').textContent = r.problems.join(' · ');
+      $('simResults').hidden = true;
+      return;
+    }
+    $('simError').textContent = '';
+    if (!r.valid) {
+      // Mistakes must be fired at a valid number, so repair the last digit and carry on.
+      const fixed = r.value.slice(0, -1) + r.expected;
+      $('simError').textContent = `${r.value} was not valid, so its check digit was corrected to ${r.expected} → testing ${fixed}`;
+      $('simInput').value = fixed;
+      r = C.inspect(s, fixed);
+    }
+    state.sim = C.simulate(s, r.value);
+    state.missFilter = 'all';
+    state.sandbox = { orig: r.value, cur: r.value.split('') };
+    renderSimulation();
+    renderSandbox();
+    $('simResults').hidden = false;
+  }
+
+  function renderSimulation() {
+    const sim = state.sim;
+    $('scoreRate').textContent = pct(sim.rate);
+    $('scoreTotal').textContent = sim.total.toLocaleString();
+    $('scoreCaught').textContent = sim.caught.toLocaleString();
+    $('scoreMissed').textContent = sim.missed.toLocaleString();
+    const g = grade(sim.rate);
+    const v = $('scoreVerdict');
+    v.style.color = g === 'ok' ? '#36d6c4' : g === 'warn' ? '#f0b04f' : '#ff4655';
+    v.innerHTML = `${g === 'ok' ? 'FLAWLESS' : g === 'warn' ? 'DEFENSE HELD' : 'BREACHED'}<small>${esc(state.scheme.name.toUpperCase())} · ${esc(sim.number)}</small>`;
+
+    $('typeGrid').innerHTML = sim.types.map((t) => {
+      const gr = grade(t.rate);
+      return `
+      <button class="type-card cut-sm" data-type="${t.id}">
+        <div class="tc-top"><div><h4>${esc(t.name)}</h4><span class="ex">${esc(t.example)}</span></div>
+          <span class="pill ${gr}">${GRADE_LABEL[gr]}</span></div>
+        <div class="rate">${pct(t.rate)}</div>
+        <div class="bar"><i style="width:${t.rate == null ? 0 : t.rate * 100}%"></i></div>
+        <div class="meta"><span>${t.caught} / ${t.total} caught</span><span>${t.missed} slipped</span></div>
+        <p class="info">${t.total ? esc(t.info) : 'This number has no spot where this mistake is possible.'}</p>
+      </button>`;
+    }).join('');
+    $('typeGrid').querySelectorAll('.type-card').forEach((b) => b.addEventListener('click', () => {
+      state.missFilter = b.dataset.type;
+      renderMisses();
+      $('missList').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
+    renderMisses();
+  }
+
+  function renderMisses() {
+    const sim = state.sim;
+    const chips = [{ id: 'all', name: 'All', missed: sim.missed }, ...sim.types];
+    $('missFilter').innerHTML = chips.map((t) =>
+      `<button class="chip ${state.missFilter === t.id ? 'active' : ''}" data-f="${t.id}">${esc(t.name)}<b>${t.missed}</b></button>`).join('');
+    $('missFilter').querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => { state.missFilter = c.dataset.f; renderMisses(); }));
+
+    const items = [];
+    sim.types.forEach((t) => {
+      if (state.missFilter === 'all' || state.missFilter === t.id) t.missedList.forEach((m) => items.push({ ...m, type: t.name }));
+    });
+    const LIMIT = 150;
+    if (!items.length) {
+      $('missList').innerHTML = `<div class="empty">NOTHING SLIPPED THROUGH — EVERY MISTAKE WAS CAUGHT</div>`;
+      return;
+    }
+    $('missList').innerHTML = items.slice(0, LIMIT).map((m) => `
+      <div class="miss">
+        <div class="nums">${highlight(sim.number, m.pos, 'from')} → ${highlight(m.value, m.pos, 'to')}</div>
+        <div class="t">${esc(m.type)}</div>
+        <div class="lbl">${esc(m.label)} — still passes the check</div>
+      </div>`).join('') +
+      (items.length > LIMIT ? `<div class="miss"><div class="lbl">…and ${items.length - LIMIT} more</div></div>` : '');
+  }
+
+  $('simRun').addEventListener('click', runSimulation);
+  $('simInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSimulation(); });
+  let simTimer;
+  $('simInput').addEventListener('input', () => {
+    clearTimeout(simTimer);
+    simTimer = setTimeout(() => {
+      // Auto-run once the number is complete and already valid; otherwise wait for RUN / Enter.
+      const r = C.inspect(state.scheme, $('simInput').value);
+      if (!r.problems.length && r.valid && !(state.sim && state.sim.number === r.value)) runSimulation();
+    }, 350);
+  });
+  $('simRandom').addEventListener('click', () => { $('simInput').value = C.generate(state.scheme); runSimulation(); });
+
+  /* ---------- sandbox ---------- */
+  function renderSandbox() {
+    const sb = state.sandbox;
+    const n = sb.cur.length;
+    let html = '';
+    sb.cur.forEach((c, i) => {
+      const cls = ['tile', c !== sb.orig[i] ? 'changed' : '', i === n - 1 ? 'check' : ''].join(' ');
+      html += `<div class="${cls}"><button data-i="${i}" data-d="1" aria-label="Increase digit ${i + 1}">▲</button>
+        <div class="d">${esc(c)}</div><button data-i="${i}" data-d="-1" aria-label="Decrease digit ${i + 1}">▼</button></div>`;
+      if (i < n - 1) html += `<button class="swap" data-s="${i}" title="Swap ${i + 1} and ${i + 2}">⇄</button>`;
+    });
+    $('sandbox').innerHTML = html;
+
+    const value = sb.cur.join('');
+    const edits = sb.cur.filter((c, i) => c !== sb.orig[i]).length;
+    const valid = C.isValid(state.scheme, value);
+    const out = $('sandboxVerdict');
+    if (!edits) out.innerHTML = banner('neutral', 'ORIGINAL', 'Make a typo above and watch what the check digit does.');
+    else if (valid) out.innerHTML = banner('warn', 'SLIPPED THROUGH', `${edits} digit${edits > 1 ? 's' : ''} changed, but the number still passes the check. This mistake would go unnoticed.`);
+    else out.innerHTML = banner('ok', 'CAUGHT', `${edits} digit${edits > 1 ? 's' : ''} changed and the check digit no longer matches. Mistake detected.`);
+  }
+  $('sandbox').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || !state.sandbox) return;
+    const sb = state.sandbox;
+    if (b.dataset.s != null) {
+      const i = +b.dataset.s;
+      [sb.cur[i], sb.cur[i + 1]] = [sb.cur[i + 1], sb.cur[i]];
+    } else {
+      const i = +b.dataset.i;
+      const alpha = i === sb.cur.length - 1 ? state.scheme.checkAlphabet : C.DIGITS;
+      const k = alpha.indexOf(sb.cur[i]);
+      sb.cur[i] = alpha[(k + +b.dataset.d + alpha.length) % alpha.length];
+    }
+    renderSandbox();
+  });
+  $('sandboxReset').addEventListener('click', () => {
+    if (!state.sandbox) return;
+    state.sandbox.cur = state.sandbox.orig.split('');
+    renderSandbox();
+  });
+
+  /* ---------- 03 range report ---------- */
+  function runRange() {
+    const btn = $('rangeRun');
+    btn.disabled = true;
+    btn.textContent = 'FIRING…';
+    $('rangeResults').innerHTML = '';
+    setTimeout(() => {
+      const count = +$('rangeCount').value;
+      const report = C.rangeReport(count);
+      const head = `<tr><th class="alg">ALGORITHM</th>${C.ERROR_TYPES.map((t) => `<th>${esc(t.name)}</th>`).join('')}</tr>`;
+      const rows = report.map((r) => {
+        const s = C.getScheme(r.scheme);
+        return `<tr><td class="alg">${esc(s.name)}<small>${esc(s.usedIn)}</small></td>${C.ERROR_TYPES.map((t) => {
+          const x = r.rates[t.id];
+          return `<td class="r-${grade(x.rate)}">${pct(x.rate)}<small class="n">${x.caught.toLocaleString()} / ${x.total.toLocaleString()}</small></td>`;
+        }).join('')}</tr>`;
+      }).join('');
+
+      const takes = report.map((r) => {
+        const s = C.getScheme(r.scheme);
+        const weak = C.ERROR_TYPES.filter((t) => t.id !== 'double' && r.rates[t.id].rate != null && r.rates[t.id].rate < 1);
+        let body;
+        if (!weak.length) body = `Caught every single typo, swap, twin and phonetic error tested. Only random double typos get through (${pct(1 - r.rates.double.rate)}).`;
+        else {
+          body = `Blind spots: ${weak.map((t) => `${esc(t.name.toLowerCase())} (${pct(1 - r.rates[t.id].rate)} missed)`).join(', ')}.`;
+          if (r.topPairs.length) body += ` Swaps that fooled it: ${r.topPairs.map((p) => `<code>${esc(p.pair)}</code>`).join(' ')}`;
+        }
+        return `<div class="take ${weak.length ? 'weak' : ''}"><h4>${esc(s.name)}</h4><p>${body}</p></div>`;
+      }).join('');
+
+      $('rangeResults').innerHTML = `
+        <div class="card cut" style="margin-top:18px">
+          <div class="card-tag">DETECTION RATE BY MISTAKE TYPE · ${count} NUMBERS EACH</div>
+          <div class="range-table-wrap"><table class="matrix"><thead>${head}</thead><tbody>${rows}</tbody></table></div>
+        </div>
+        <div class="takeaways">${takes}</div>`;
+      btn.disabled = false;
+      btn.textContent = 'RUN RANGE';
+    }, 30);
+  }
+  $('rangeRun').addEventListener('click', runRange);
+
+  /* ---------- boot ---------- */
+  selectScheme(state.scheme.id);
+  runRange();
+})();
+
+</script>
+</body>
+</html>

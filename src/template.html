@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CHECKPOINT — Barcode &amp; Card Number Validator Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-word" aria-hidden="true">CHECKPOINT</div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <div class="brand-name">CHECKPOINT</div>
+        <div class="brand-sub">CHECK DIGIT LAB</div>
+      </div>
+    </div>
+    <div class="nav-algo">
+      <span class="nav-algo-label">ALGORITHM</span>
+      <select id="navAlgo" aria-label="Choose algorithm"></select>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-kicker"><span class="tick"></span> TRAINING PROTOCOL // ERROR DETECTION</div>
+    <h1>BARCODE &amp; CARD<br /><em>NUMBER VALIDATOR</em> LAB</h1>
+    <p class="hero-copy">Barcodes, bank cards and ID numbers end with one guard digit computed from all the others.
+      Compute it, then attack it with typing mistakes and see which ones get caught — and which slip through.</p>
+  </section>
+
+  <section class="picker">
+    <div class="section-head">
+      <h2>SELECT YOUR ALGORITHM</h2>
+      <div class="section-line"></div>
+      <div class="section-meta" id="pickerMeta"></div>
+    </div>
+    <div class="agent-row" id="agentRow"></div>
+  </section>
+
+  <main>
+    <div class="section-head"><h2><span class="num">01</span>CALCULATE &amp; CHECK</h2><div class="section-line"></div><div class="section-meta">STEP 1</div></div>
+    <section class="panel" id="panel-compute">
+      <div class="grid-2">
+        <div class="card cut">
+          <div class="card-tag">01 // GENERATE</div>
+          <h3>Calculate the check digit</h3>
+          <label class="field">
+            <span id="payloadLabel">Digits before the check digit</span>
+            <div class="input-row">
+              <input id="payloadInput" inputmode="numeric" autocomplete="off" spellcheck="false" />
+              <button class="btn ghost" id="payloadRandom" title="Random digits">RANDOM</button>
+            </div>
+          </label>
+          <div id="payloadError" class="err"></div>
+          <div class="result-strip">
+            <div class="check-tile cut-sm"><small>CHECK DIGIT</small><b id="checkOut">–</b></div>
+            <div class="full-out">
+              <small>FULL NUMBER</small>
+              <div class="mono big" id="fullOut">–</div>
+              <button class="btn small" id="sendToSim">ATTACK THIS NUMBER →</button>
+            </div>
+          </div>
+          <div class="steps">
+            <div class="card-tag">HOW IT WAS CALCULATED</div>
+            <ol id="stepsList"></ol>
+            <div class="table-wrap"><table class="work" id="workTable"></table></div>
+          </div>
+        </div>
+
+        <div class="card cut">
+          <div class="card-tag">02 // VERIFY</div>
+          <h3>Check a full number</h3>
+          <label class="field">
+            <span>Full number including its last digit</span>
+            <input id="verifyInput" inputmode="numeric" autocomplete="off" spellcheck="false" />
+          </label>
+          <div class="verdict" id="verifyVerdict"></div>
+          <div class="note">
+            <b>How checking works:</b> take every digit except the last, recompute the check digit,
+            and compare. If they match the number is <em>probably</em> typed right — "probably", because some mistakes produce the same check digit.
+            Step 2 below shows exactly which ones.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-head"><h2><span class="num">02</span>TYPING-MISTAKE TEST</h2><div class="section-line"></div><div class="section-meta">STEP 2</div></div>
+    <section class="panel" id="panel-simulate">
+      <div class="card cut">
+        <div class="card-tag">03 // TARGET</div>
+        <div class="sim-head">
+          <label class="field grow">
+            <span>A valid number to attack with typing mistakes</span>
+            <input id="simInput" inputmode="numeric" autocomplete="off" spellcheck="false" />
+          </label>
+          <button class="btn ghost" id="simRandom">RANDOM VALID</button>
+          <button class="btn" id="simRun">RUN SIMULATION</button>
+        </div>
+        <div id="simError" class="err"></div>
+      </div>
+
+      <div id="simResults" hidden>
+        <div class="scoreboard cut">
+          <div class="score-main">
+            <small>DETECTION RATE</small>
+            <b id="scoreRate">–</b>
+          </div>
+          <div class="score-split">
+            <div><small>MISTAKES TESTED</small><b id="scoreTotal">–</b></div>
+            <div class="ok"><small>CAUGHT</small><b id="scoreCaught">–</b></div>
+            <div class="bad"><small>SLIPPED THROUGH</small><b id="scoreMissed">–</b></div>
+          </div>
+          <div class="score-verdict" id="scoreVerdict"></div>
+        </div>
+
+        <div class="type-grid" id="typeGrid"></div>
+
+        <div class="grid-2 lower">
+          <div class="card cut">
+            <div class="card-tag">04 // SLIPPED THROUGH</div>
+            <h3>Mistakes the check digit did <em>not</em> catch</h3>
+            <div class="chip-row" id="missFilter"></div>
+            <div class="miss-list" id="missList"></div>
+          </div>
+          <div class="card cut">
+            <div class="card-tag">05 // SANDBOX</div>
+            <h3>Make your own typo</h3>
+            <p class="muted">Use ▲ ▼ to change a digit and ⇄ to swap neighbours. Red digits differ from the original.</p>
+            <div class="sandbox" id="sandbox"></div>
+            <div class="verdict" id="sandboxVerdict"></div>
+            <button class="btn ghost small" id="sandboxReset">RESET</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-head"><h2><span class="num">03</span>ALL ALGORITHMS COMPARED</h2><div class="section-line"></div><div class="section-meta">STEP 3</div></div>
+    <section class="panel" id="panel-range">
+      <div class="card cut">
+        <div class="card-tag">06 // RANGE REPORT</div>
+        <div class="sim-head">
+          <div class="grow">
+            <h3>All algorithms, head to head</h3>
+            <p class="muted">Generates random valid numbers for every algorithm, fires every kind of mistake at each one, and totals the detection rate.</p>
+          </div>
+          <label class="field">
+            <span>Numbers per algorithm</span>
+            <select id="rangeCount"><option>20</option><option selected>50</option><option>100</option></select>
+          </label>
+          <button class="btn" id="rangeRun">RUN RANGE</button>
+        </div>
+      </div>
+      <div id="rangeResults"></div>
+    </section>
+
+    <div class="section-head"><h2><span class="num">04</span>HOW IT WORKS</h2><div class="section-line"></div><div class="section-meta">INFO</div></div>
+    <section class="panel" id="panel-briefing">
+      <div class="brief-grid">
+        <div class="card cut">
+          <div class="card-tag">INTEL 01</div>
+          <h3>What is a check digit?</h3>
+          <p>An extra digit at the end of a number, calculated from all the other digits with a fixed formula.
+            Shops, banks and ID systems recompute it whenever a number is typed or scanned. A mismatch means
+            "someone made a mistake" — before the wrong product is charged or money goes to the wrong card.</p>
+        </div>
+        <div class="card cut">
+          <div class="card-tag">INTEL 02</div>
+          <h3>Why can't it catch everything?</h3>
+          <p>One digit has only 10 (or 11) possible values. Every possible mistake lands on one of them,
+            so roughly <b>1 in 10</b> random mistakes will land on the right one by luck. Good algorithms make sure
+            the <em>common</em> mistakes — one wrong digit, two swapped digits — never get lucky.</p>
+        </div>
+        <div class="card cut">
+          <div class="card-tag">INTEL 03</div>
+          <h3>Known blind spots</h3>
+          <ul class="intel">
+            <li><b>Luhn</b> — misses the swap <code>09 ↔ 90</code>, every jump swap (<code>4x7 → 7x4</code>) and twin errors <code>22 ↔ 55</code>, <code>33 ↔ 66</code>, <code>44 ↔ 77</code>.</li>
+            <li><b>EAN / UPC / ISBN-13</b> — misses swaps of digits that differ by 5, like <code>16 ↔ 61</code>, and never catches jump swaps.</li>
+            <li><b>ISBN-10</b> — catches all single typos and swaps, but needs the extra symbol <code>X</code>.</li>
+            <li><b>Verhoeff &amp; Damm</b> — catch every single typo and every adjacent swap using only digits.</li>
+            <li><b>Everyone</b> — about 10% of double typos slip through. That is the price of one digit.</li>
+          </ul>
+        </div>
+        <div class="card cut">
+          <div class="card-tag">INTEL 04</div>
+          <h3>Reading the results</h3>
+          <ul class="intel">
+            <li><span class="pill ok">FLAWLESS</span> every mistake of that kind was caught.</li>
+            <li><span class="pill warn">HELD</span> 90% or more caught — a few slipped through.</li>
+            <li><span class="pill bad">BREACHED</span> under 90% caught — this is a real blind spot.</li>
+            <li>Numbers here are random demos. Never type a real card number into any website you don't trust.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>CHECKPOINT // CHECK DIGIT LAB</span>
+    <span>All maths runs in your browser — nothing is sent anywhere.</span>
+  </footer>
+
+  <script src="js/checkdigit.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
